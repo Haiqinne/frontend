@@ -1,0 +1,60 @@
+.navbar {
+  background-color: #1e1e1e;
+  padding: 6px 20px;
+}
+
+.menu {
+  list-style: none;
+  display: flex;
+  gap: 25px;
+  align-items: center;
+}
+
+.menu li {
+  position: relative;
+}
+
+.menu a,
+.menu span {
+  color: white;
+  text-decoration: none;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.menu a:hover,
+.menu span:hover {
+  color: #ffcc00;
+}
+
+/* Dropdown */
+.dropdown-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  background-color: #fff;
+  min-width: 180px;
+  list-style: none;
+  padding: 10px 0;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+  z-index: 999;
+}
+
+.dropdown-menu li {
+  padding: 8px 15px;
+}
+
+.dropdown-menu li a {
+  color: #333;
+  text-decoration: none;
+}
+
+.dropdown-menu li a:hover {
+  color: #ff6600;
+}
+
+/* Hover hiển thị menu cấp 2 */
+.dropdown:hover .dropdown-menu {
+  display: block;
+}

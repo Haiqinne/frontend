@@ -1,0 +1,128 @@
+/* ════════════════════════════════════════
+   AUTH — Login / Register
+   Fonts: DM Sans (already loaded via admin)
+════════════════════════════════════════ */
+
+.auth-container {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  padding: 20px;
+}
+
+.auth-card {
+  background: white;
+  width: 100%;
+  max-width: 470px;
+  padding: 40px 36px;
+  border-radius: 16px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.18);
+}
+
+.auth-card h1 {
+  text-align: center;
+  margin-bottom: 28px;
+  font-size: 26px;
+  color: #1a1a2e;
+}
+
+.auth-group {
+  margin-bottom: 18px;
+}
+
+.auth-group label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 500;
+  font-size: 14px;
+  color: #374151;
+}
+
+.auth-group input {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 8px;
+  border: 1.5px solid #d1d5db;
+  outline: none;
+  font-size: 14px;
+  box-sizing: border-box;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.auth-group input:focus {
+  border-color: #667eea;
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15);
+}
+
+.auth-button {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  background: #667eea;
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
+  margin-top: 4px;
+}
+
+.auth-button:hover {
+  background: #5a67d8;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(102, 126, 234, 0.4);
+}
+
+.auth-button:active {
+  transform: translateY(0);
+}
+
+/* Links below form (e.g. "Chưa có tài khoản?") */
+.auth-footer {
+  text-align: center;
+  margin-top: 20px;
+  font-size: 13px;
+  color: #6b7280;
+}
+.auth-footer a {
+  color: #667eea;
+  font-weight: 600;
+  text-decoration: none;
+}
+.auth-footer a:hover { text-decoration: underline; }
+
+/* Error message */
+.auth-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+  font-size: 13px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  text-align: center;
+}
+
+/* ════════════════════════
+   RESPONSIVE — AUTH
+════════════════════════ */
+@media (max-width: 520px) {
+  .auth-container { padding: 16px; align-items: flex-end; }
+  .auth-card {
+    padding: 28px 22px 32px;
+    border-radius: 20px 20px 0 0;
+    max-width: 100%;
+    box-shadow: 0 -8px 40px rgba(0,0,0,.18);
+  }
+  .auth-card h1 { font-size: 22px; margin-bottom: 22px; }
+  .auth-group input { font-size: 16px; /* prevents iOS zoom */ }
+  .auth-button { font-size: 15px; padding: 13px; }
+}
+
+@media (max-width: 380px) {
+  .auth-card { padding: 24px 16px 28px; }
+  .auth-card h1 { font-size: 20px; }
+}
