@@ -22,7 +22,13 @@ const handleResponse = async (res) => {
     throw new Error(text || "Request failed");
   }
 
-  return res.json();
+  const text = await res.text();
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
 };
 
 // =======================
@@ -80,4 +86,23 @@ export const deleteUser = async (id) => {
   });
 
   if (!res.ok) throw new Error("Delete failed");
+};
+// =======================
+// CHANGE PASSWORD
+// =======================
+export const changePassword = async (id, data) => {
+  const res = await fetch(`${API}/${id}/change-password`, {
+    method: "PUT",
+    headers: authHeader(),
+    body: JSON.stringify(data),
+    /*
+      {
+        oldPassword,
+        newPassword,
+        confirmPassword
+      }
+    */
+  });
+
+  return handleResponse(res);
 };

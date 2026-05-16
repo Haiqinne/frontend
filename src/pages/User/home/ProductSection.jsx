@@ -273,6 +273,16 @@ const styles = `
     font-size: 0.9rem;
     font-family: var(--h-sans, 'Nunito', sans-serif);
   }
+    .ps-arrow svg {
+  width: 18px;
+  height: 18px;
+  stroke: #78716C;
+  transition: 0.2s;
+}
+
+.ps-arrow:hover svg {
+  stroke: #C2700F;
+}
 `;
 
 function BookCard({ book, showNew, showHot }) {
@@ -400,11 +410,24 @@ const ProductSection = ({ title, subtitle, filter = "all", limit = 10 }) => {
 
         <div className="ps-carousel-wrap">
           {!loading && page > 0 && (
-            <button className="ps-arrow prev" onClick={() => setPage(p => p - 1)} aria-label="Trước">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="15 18 9 12 15 6"/>
-              </svg>
-            </button>
+            <button
+  className="ps-arrow prev"
+  onClick={() => setPage(p => p - 1)}
+  aria-label="Trước"
+>
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <polyline points="15 18 9 12 15 6" />
+  </svg>
+</button>
           )}
 
           <div className="ps-grid">
@@ -419,11 +442,24 @@ const ProductSection = ({ title, subtitle, filter = "all", limit = 10 }) => {
           </div>
 
           {!loading && page < totalPages - 1 && (
-            <button className="ps-arrow next" onClick={() => setPage(p => p + 1)} aria-label="Tiếp">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="9 18 15 12 9 6"/>
-              </svg>
-            </button>
+            <button
+  className="ps-arrow next"
+  onClick={() => setPage(p => p + 1)}
+  aria-label="Tiếp"
+>
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <polyline points="9 18 15 12 9 6" />
+  </svg>
+</button>
           )}
         </div>
       </section>

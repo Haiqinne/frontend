@@ -152,18 +152,37 @@ const ManageBooks = () => {
 
   /* ── Fetch books — dùng productApi.js ── */
   const fetchBooks = async () => {
-    setLoading(true);
-    try {
-      const data = search
-        ? await searchProducts(search, page - 1, PER)
-        : await getProductsPage(page - 1, PER);
-      const content = data.content ?? data.data?.content ?? data.data ?? [];
-      const totalEl = data.totalElements ?? data.data?.totalElements ?? content.length;
-      setBooks(content);
-      setTotal(totalEl);
-    } catch (_) { setBooks([]); }
-    finally { setLoading(false); }
-  };
+  setLoading(true);
+
+  try {
+
+    const data = search
+      ? await searchProducts(search, null, page - 1, PER)
+      : await getProductsPage(page - 1, PER);
+
+    const content =
+      data.content ??
+      data.data?.content ??
+      [];
+
+    const totalEl =
+      data.totalElements ??
+      data.data?.totalElements ??
+      content.length;
+
+    setBooks(content);
+    setTotal(totalEl);
+
+  } catch (_) {
+
+    setBooks([]);
+
+  } finally {
+
+    setLoading(false);
+
+  }
+};
 
   useEffect(() => { fetchBooks(); }, [page, search]);
 
@@ -349,13 +368,10 @@ const getImg = (b) => {
                         <div>
                           <div className="adm-book-name">{b.productName}</div>
                           <div className="adm-book-author">
-                            {/* ProductDTO: authors là List hoặc author là object */}
-                            {Array.isArray(b.authors) && b.authors.length > 0
-                              ? b.authors.map(a => a.authorName ?? a.author_name).join(", ")
-                              : typeof b.author === "object"
-                                ? (b.author?.authorName ?? "—")
-                                : (b.author ?? "—")}
-                          </div>
+  {Array.isArray(b.authorNames) && b.authorNames.length > 0
+    ? b.authorNames.join(", ")
+    : "—"}
+</div>
                         </div>
                       </div>
                     </td>

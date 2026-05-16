@@ -189,9 +189,32 @@ const res = await searchProducts(keyword, year, p, SIZE);
   };
 
   const handleAddCart = async (productId) => {
-    if (!localStorage.getItem("token")) { navigate("/login"); return; }
-    await addItem(productId, 1);
-  };
+
+  // chưa login
+  if (!localStorage.getItem("token")) {
+
+    // lưu sản phẩm chờ thêm
+    localStorage.setItem(
+      "pendingCart",
+      JSON.stringify({
+        productId: productId,
+        quantity: 1
+      })
+    );
+
+    // lưu trang hiện tại
+    localStorage.setItem(
+      "redirectAfterLogin",
+      location.pathname + location.search
+    );
+
+    navigate("/login");
+    return;
+  }
+
+  // đã login
+  await addItem(productId, 1);
+};
 
   return (
     <>

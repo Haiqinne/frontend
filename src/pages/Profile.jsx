@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import Header from "../components/common/Header";
 import Footer from "../components/common/Footer";
 import "../styles/profile.css";
 
-import { getUserById, updateUser }          from "../api/userApi";
+import { getUserById, updateUser, changePassword }          from "../api/userApi";
 import { getAddressByUser, createAddress,
          updateAddress, deleteAddress }     from "../api/addressApi";
 import { getBillsByUser, updateBillStatus } from "../api/billApi";
@@ -60,11 +61,27 @@ function PanelInfo({ user, setUser }) {
   const [saved,   setSaved]   = useState(false);
   const [saving,  setSaving]  = useState(false);
   const [error,   setError]   = useState(null);
+  const [pwdForm, setPwdForm] = useState({
+  oldPassword: "",
+  newPassword: "",
+  confirmPassword: "",
+});
+  const [showChangePassword, setShowChangePassword] = useState(false);
+
+const [pwdLoading, setPwdLoading] = useState(false);
+const [pwdMsg, setPwdMsg] = useState("");
 
   useEffect(() => { setDraft(user); }, [user]);
 
   const handleChange = (e) =>
     setDraft((d) => ({ ...d, [e.target.name]: e.target.value }));
+
+const handlePwdChange = (e) => {
+  setPwdForm((p) => ({
+    ...p,
+    [e.target.name]: e.target.value,
+  }));
+};
 
   const handleSave = async () => {
     setSaving(true); setError(null);
@@ -89,6 +106,61 @@ function PanelInfo({ user, setUser }) {
     } finally { setSaving(false); }
   };
 
+  const handleChangePassword = async () => {
+
+  setPwdMsg("");
+
+  if (
+    !pwdForm.oldPassword ||
+    !pwdForm.newPassword ||
+    !pwdForm.confirmPassword
+  ) {
+    setPwdMsg("Vui lòng nhập đầy đủ thông tin");
+    return;
+  }
+
+  if (pwdForm.newPassword !== pwdForm.confirmPassword) {
+    setPwdMsg("Mật khẩu xác nhận không khớp");
+    return;
+  }
+
+  try {
+
+    setPwdLoading(true);
+
+    const res = await changePassword(user.id, {
+      oldPassword: pwdForm.oldPassword,
+      newPassword: pwdForm.newPassword,
+      confirmPassword: pwdForm.confirmPassword,
+    });
+
+    setPwdMsg(
+      res?.message ||
+      res?.data?.message ||
+      "Đổi mật khẩu thành công"
+    );
+
+    setPwdForm({
+      oldPassword: "",
+      newPassword: "",
+      confirmPassword: "",
+    });
+
+  } catch (err) {
+
+    const errorMessage =
+      err.response?.data?.message ||
+      err.response?.data ||
+      "Nhập mật khẩu không đúng";
+
+    setPwdMsg(errorMessage);
+
+  } finally {
+
+    setPwdLoading(false);
+
+  }
+};
   return (
     <div className="pf-panel">
       <div className="pf-panel__header">
@@ -160,12 +232,111 @@ function PanelInfo({ user, setUser }) {
       <div className="pf-section">
         <h3 className="pf-section__title">Bảo mật tài khoản</h3>
         <div className="pf-security-row">
-          <div>
-            <p className="pf-security-row__label">Mật khẩu</p>
-            <p className="pf-security-row__val">••••••••••••</p>
-          </div>
-          <button className="pf-btn pf-btn--outline pf-btn--sm">Đổi mật khẩu</button>
-        </div>
+
+  {!showChangePassword ? (
+
+    <div>
+      <p className="pf-security-row__label">Mật khẩu</p>
+      <p className="pf-security-row__val">••••••••••••</p>
+
+      <button
+        className="pf-btn pf-btn--outline pf-btn--sm"
+        onClick={() => setShowChangePassword(true)}
+      >
+        Đổi mật khẩu
+      </button>
+    </div>
+
+  ) : (
+
+    <div
+      style={{
+        width: "100%",
+        display: "flex",
+        flexDirection: "column",
+        gap: 12
+      }}
+    >
+
+      <input
+        type="password"
+        name="oldPassword"
+        placeholder="Mật khẩu cũ"
+        value={pwdForm.oldPassword}
+        onChange={handlePwdChange}
+        className="pf-field__input pf-field__input--active"
+      />
+
+      <input
+        type="password"
+        name="newPassword"
+        placeholder="Mật khẩu mới"
+        value={pwdForm.newPassword}
+        onChange={handlePwdChange}
+        className="pf-field__input pf-field__input--active"
+      />
+
+      <input
+        type="password"
+        name="confirmPassword"
+        placeholder="Xác nhận mật khẩu mới"
+        value={pwdForm.confirmPassword}
+        onChange={handlePwdChange}
+        className="pf-field__input pf-field__input--active"
+      />
+
+      {pwdMsg && (
+        <p
+          style={{
+            fontSize: 13,
+            color: pwdMsg.includes("thành công")
+              ? "green"
+              : "red"
+          }}
+        >
+          {pwdMsg}
+        </p>
+      )}
+
+      <div
+        style={{
+          display: "flex",
+          gap: 10
+        }}
+      >
+
+        <button
+          className="pf-btn pf-btn--outline pf-btn--sm"
+          onClick={() => {
+            setShowChangePassword(false);
+
+            setPwdForm({
+              oldPassword: "",
+              newPassword: "",
+              confirmPassword: "",
+            });
+
+            setPwdMsg("");
+          }}
+        >
+          Hủy
+        </button>
+
+        <button
+          className="pf-btn pf-btn--primary pf-btn--sm"
+          onClick={handleChangePassword}
+          disabled={pwdLoading}
+        >
+          {pwdLoading ? "Đang đổi..." : "Xác nhận"}
+        </button>
+
+      </div>
+
+    </div>
+
+  )}
+
+</div>
       </div>
     </div>
   );
@@ -278,8 +449,7 @@ function PanelAddress({ userId }) {
                 {[
                   { label: "Họ và tên *",        key: "name",          ph: "Nguyễn Văn A",             full: false },
                   { label: "Số điện thoại *",    key: "phoneNumber",   ph: "09xx xxx xxx",              full: false },
-                  { label: "Tỉnh / Thành phố",   key: "city",          ph: "TP. Hồ Chí Minh",          full: false,
-                    select: ["TP. Hồ Chí Minh","Hà Nội","Đà Nẵng","Cần Thơ","Hải Phòng"] },
+                  { label: "Tỉnh / Thành phố",   key: "city",          ph: "TP. Hồ Chí Minh",          full: false},
                   { label: "Đường / Phường",     key: "street",        ph: "Lê Lợi, Phường 1",         full: false },
                   { label: "Địa chỉ chi tiết *", key: "detailAddress", ph: "Số nhà, tòa nhà...",        full: true  },
                 ].map(({ label, key, ph, full, select }) => (
@@ -428,6 +598,7 @@ function PanelOrders({ userId }) {
   const [loading,     setLoading]     = useState(true);
   const [activeTab,   setActiveTab]   = useState("all");
   const [detailOrder, setDetailOrder] = useState(null);
+  const [reviewItems, setReviewItems] = useState(null);
 
   useEffect(() => {
     if (!userId) { setLoading(false); return; }
@@ -539,8 +710,28 @@ function PanelOrders({ userId }) {
                       onClick={() => handleCancel(order.billId)}>Hủy đơn</button>
                   )}
                   {order.status === "DELIVERED" && (
-                    <button className="pf-btn pf-btn--outline pf-btn--sm">⭐ Đánh giá</button>
-                  )}
+  <button
+    className="pf-btn pf-btn--outline pf-btn--sm"
+    onClick={() => {
+
+      // Nếu chỉ có 1 sản phẩm
+      if (order.items.length === 1) {
+
+        const productId = order.items[0].productId;
+
+        window.location.href = `/product/${productId}`;
+      }
+
+      // Nếu nhiều sản phẩm -> hiện popup
+      else {
+
+        setReviewItems(order.items);
+      }
+    }}
+  >
+    ⭐ Đánh giá
+  </button>
+)}
                   <button className="pf-btn pf-btn--ghost pf-btn--sm"
                     onClick={() => setDetailOrder(order)}>Xem chi tiết</button>
                 </div>
@@ -553,6 +744,89 @@ function PanelOrders({ userId }) {
       {detailOrder && (
         <OrderDetailModal order={detailOrder} onClose={() => setDetailOrder(null)} />
       )}
+      {reviewItems && (
+  <div
+    className="pf-modal-overlay"
+    onClick={() => setReviewItems(null)}
+  >
+    <div
+      className="pf-modal"
+      style={{ maxWidth: 500 }}
+      onClick={(e) => e.stopPropagation()}
+    >
+
+      <div className="pf-modal__header">
+        <h3>Chọn sản phẩm để đánh giá</h3>
+
+        <button
+          className="pf-modal__close"
+          onClick={() => setReviewItems(null)}
+        >
+          ✕
+        </button>
+      </div>
+
+      <div
+        className="pf-modal__body"
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 12,
+        }}
+      >
+        {reviewItems.map((item, index) => (
+
+          <div
+            key={index}
+            style={{
+              border: "1px solid #E8DECE",
+              borderRadius: 10,
+              padding: 14,
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
+          >
+
+            <div>
+              <p
+                style={{
+                  margin: 0,
+                  fontWeight: 700,
+                  fontSize: 14,
+                }}
+              >
+                {item.productName}
+              </p>
+
+              <p
+                style={{
+                  margin: "4px 0 0",
+                  fontSize: 12,
+                  color: "#78716C",
+                }}
+              >
+                Số lượng: {item.quantity}
+              </p>
+            </div>
+
+            <button
+              className="pf-btn pf-btn--outline pf-btn--sm"
+              onClick={() => {
+                window.location.href =
+                  `/product/${item.productId}`;
+              }}
+            >
+              Chọn
+            </button>
+
+          </div>
+        ))}
+      </div>
+
+    </div>
+  </div>
+)}
     </div>
   );
 }

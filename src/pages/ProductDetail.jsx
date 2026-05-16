@@ -141,6 +141,7 @@ function TabDescription({ product }) {
 
 /* ─────────────────────── Tab: Đánh giá ──────────────────────── */
 function TabReviews({ productId, reviews, setReviews }) {
+  const navigate = useNavigate();
   const [rating, setRating]     = useState(5);
   const [comment, setComment]   = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -150,7 +151,30 @@ function TabReviews({ productId, reviews, setReviews }) {
 
   const handleSubmit = async () => {
     if (!comment.trim()) return;
-    if (!localStorage.getItem("token")) { alert("Vui lòng đăng nhập để đánh giá!"); return; }
+    if (!localStorage.getItem("token")) {
+
+  // lưu review tạm
+  localStorage.setItem(
+    "pendingReview",
+    JSON.stringify({
+      productId: Number(productId),
+      rating,
+      comment
+    })
+  );
+
+  // lưu trang hiện tại
+  localStorage.setItem(
+    "redirectAfterLogin",
+    window.location.pathname
+  );
+
+  alert("Vui lòng đăng nhập để đánh giá!");
+
+  navigate("/login");
+
+  return;
+}
     setSubmitting(true);
     try {
       const res  = await createReview({ productId: Number(productId), rating, comment });
@@ -394,49 +418,104 @@ const ProductDetail = () => {
        → backend trả cart mới → CartContext cập nhật cartCount
        → Header re-render ngay, không cần reload ── */
   const handleAddToCart = async () => {
-    if (!localStorage.getItem("token")) { navigate("/login"); return; }
-    const quantity = Number(qty) || 1;
-    if (quantity > stock) { alert(`Chỉ còn ${stock} cuốn trong kho`); return; }
-    setAdding(true);
-    try {
-      await addItem(Number(id), quantity);
-      setAdded(true);
-      setTimeout(() => setAdded(false), 2000);
-    } catch (err) {
-      alert("Thêm vào giỏ thất bại: " + err.message);
-    } finally {
-      setAdding(false);
-    }
-  };
-
-  const handleBuyNow = () => {
-  if (!localStorage.getItem("token")) {
-    navigate("/login");
-    return;
-  }
 
   const quantity = Number(qty) || 1;
 
-  const finalPrice = (salePrice != null && salePrice < price)
-    ? salePrice
-    : price;
+  // kiểm tra tồn kho
+  if (quantity > stock) {
+    alert(`Chỉ còn ${stock} cuốn trong kho`);
+    return;
+  }
 
+  // CHƯA LOGIN
+  if (!localStorage.getItem("token")) {
+
+    // lưu sản phẩm muốn thêm
+    localStorage.setItem(
+      "pendingCart",
+      JSON.stringify({
+        productId: Number(id),
+        quantity: quantity
+      })
+    );
+
+    alert("Vui lòng đăng nhập");
+
+    navigate("/login");
+
+    return;
+  }
+
+  // ĐÃ LOGIN
+  setAdding(true);
+
+  try {
+
+    await addItem(Number(id), quantity);
+
+    setAdded(true);
+
+    setTimeout(() => {
+      setAdded(false);
+    }, 2000);
+
+  } catch (err) {
+
+    alert("Thêm vào giỏ thất bại");
+
+  } finally {
+
+    setAdding(false);
+
+  }
+};
+  const handleBuyNow = () => {
+
+  const quantity = Number(qty) || 1;
+
+  const finalPrice =
+    (salePrice != null && salePrice < price)
+      ? salePrice
+      : price;
+
+  // chưa login
+  if (!localStorage.getItem("token")) {
+
+    localStorage.setItem(
+      "pendingBuyNow",
+      JSON.stringify({
+        productId: product.productId,
+        quantity: quantity,
+        price: finalPrice,
+        name: product.productName,
+        image: getImages(product)[0]
+      })
+    );
+
+    navigate("/login");
+
+    return;
+  }
+
+  // đã login
   navigate("/checkout", {
     state: {
       cartItems: [
         {
           id: product.productId,
           name: product.productName,
-          price: finalPrice, // 🔥 giá đã giảm
+          price: finalPrice,
           quantity: quantity,
           image: getImages(product)[0],
           fromCart: false
         }
       ],
-      discount: 0 // (nếu sau này có voucher thì set ở đây)
+      discount: 0
     }
   });
 };
+
+  
   if (loading) return <><Header /><Skeleton /><Footer /></>;
 
   if (error || !product) return (

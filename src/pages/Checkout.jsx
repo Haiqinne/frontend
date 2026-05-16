@@ -359,7 +359,7 @@ const Checkout = () => {
                   style={{ accentColor:"#C2700F" }} />
                 <div>
                   <p style={{ margin:0, fontWeight:700, fontSize:14, color:"#1C1917" }}>
-                    📱 Thanh toán QR (SePay)
+                    📱 Thanh toán bằng QR 
                   </p>
                   <p style={{ margin:"3px 0 0", fontSize:12, color:"#78716C" }}>
                     Quét mã QR để thanh toán qua ngân hàng
