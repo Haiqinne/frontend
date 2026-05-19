@@ -594,11 +594,13 @@ function OrderDetailModal({ order, onClose }) {
    BillDetailDTO: { productId, productName, quantity, priceAtPurchase }
 ════════════════════════════════════════════════════════ */
 function PanelOrders({ userId }) {
+  const navigate = useNavigate();
   const [orders,      setOrders]      = useState([]);
   const [loading,     setLoading]     = useState(true);
   const [activeTab,   setActiveTab]   = useState("all");
   const [detailOrder, setDetailOrder] = useState(null);
   const [reviewItems, setReviewItems] = useState(null);
+  const [reviewBillId, setReviewBillId] = useState(null);
 
   useEffect(() => {
     if (!userId) { setLoading(false); return; }
@@ -717,15 +719,21 @@ function PanelOrders({ userId }) {
       // Nếu chỉ có 1 sản phẩm
       if (order.items.length === 1) {
 
-        const productId = order.items[0].productId;
+  const productId = order.items[0].productId;
 
-        window.location.href = `/product/${productId}`;
-      }
+  navigate(`/product/${productId}`, {
+    state: {
+      allowReview: true,
+      billId: order.billId
+    }
+  });
+}
 
       // Nếu nhiều sản phẩm -> hiện popup
       else {
 
         setReviewItems(order.items);
+        setReviewBillId(order.billId);
       }
     }}
   >
@@ -813,9 +821,15 @@ function PanelOrders({ userId }) {
             <button
               className="pf-btn pf-btn--outline pf-btn--sm"
               onClick={() => {
-                window.location.href =
-                  `/product/${item.productId}`;
-              }}
+
+  navigate(`/product/${item.productId}`, {
+    state: {
+      allowReview: true,
+      billId: reviewBillId
+    }
+  });
+setReviewItems(null);
+}}
             >
               Chọn
             </button>

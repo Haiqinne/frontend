@@ -260,38 +260,7 @@ const Cart = () => {
                     {shippingFee === 0 ? "Miễn phí" : fmt(shippingFee)}
                   </span>
                 </div>
-                {appliedCoupon && (
-                  <div className="cart-summary__line cart-summary__line--discount">
-                    <span>Giảm giá ({appliedCoupon.code})</span>
-                    <span>−{fmt(discountAmount)}</span>
-                  </div>
-                )}
-              </div>
-
-              <div className="cart-coupon">
-                <p className="cart-coupon__label">🎟 Mã giảm giá</p>
-                {appliedCoupon ? (
-                  <div className="cart-coupon__applied">
-                    <span className="cart-coupon__tag">✓ {appliedCoupon.code} — {appliedCoupon.label}</span>
-                    <button className="cart-coupon__remove" onClick={removeCoupon}>✕</button>
-                  </div>
-                ) : (
-                  <div className="cart-coupon__row">
-                    <input className="cart-coupon__input" placeholder="Nhập mã tại đây..."
-                      value={couponInput}
-                      onChange={e => { setCouponInput(e.target.value); setCouponError(""); }}
-                      onKeyDown={e => e.key==="Enter" && applyCoupon()} />
-                    <button className="cart-coupon__btn" onClick={applyCoupon}>Áp dụng</button>
-                  </div>
-                )}
-                {couponError   && <p className="cart-coupon__msg cart-coupon__msg--err">{couponError}</p>}
-                {couponSuccess && <p className="cart-coupon__msg cart-coupon__msg--ok">{couponSuccess}</p>}
-                <p className="cart-coupon__hint">
-                  Thử:{" "}
-                  {["SACH10","WELCOME","SAVE20K"].map(c => (
-                    <button key={c} onClick={() => setCouponInput(c)} className="cart-coupon__demo">{c}</button>
-                  ))}
-                </p>
+                
               </div>
 
               <div className="cart-summary__total">

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useParams, useNavigate }       from "react-router-dom";
+import { useParams, useNavigate, useLocation }       from "react-router-dom";
 import Header from "../components/common/Header";
 import Footer from "../components/common/Footer";
 import "../styles/product-detail.css";
@@ -7,6 +7,7 @@ import "../styles/product-detail.css";
 import { getProductById, getProductsByGenre } from "../api/productApi";
 import { getReviewsByProduct, createReview }  from "../api/reviewApi";
 import { getAllPromotions }                    from "../api/promotionApi";
+import { getBillsByUser } from "../api/billApi";
 import { useCart }                            from "../context/CartContext"; // ← dùng context
 
 const fmt = (n) => Number(n ?? 0).toLocaleString("vi-VN") + "đ";
@@ -140,7 +141,7 @@ function TabDescription({ product }) {
 }
 
 /* ─────────────────────── Tab: Đánh giá ──────────────────────── */
-function TabReviews({ productId, reviews, setReviews }) {
+function TabReviews({ productId, reviews, setReviews,  canReview }) {
   const navigate = useNavigate();
   const [rating, setRating]     = useState(5);
   const [comment, setComment]   = useState("");
@@ -217,7 +218,9 @@ function TabReviews({ productId, reviews, setReviews }) {
         </div>
       </div>
 
-      <div className="review-form">
+      {canReview ? (
+
+<div className="review-form">
         <h4 className="review-form__title">Viết đánh giá</h4>
         <div className="review-form__rating-row">
           <span className="review-form__label">Số sao:</span>
@@ -231,7 +234,22 @@ function TabReviews({ productId, reviews, setReviews }) {
           {submitting ? "Đang gửi..." : "Gửi đánh giá"}
         </button>
       </div>
+) : (
+  <div
+    style={{
+      padding: "16px",
+      background: "#FEF3E2",
+      border: "1px solid #FDE8C8",
+      borderRadius: 10,
+      marginBottom: 20,
+      color: "#92400E",
+      fontSize: 14,
+    }}
+  >
+    Bạn cần mua và nhận sản phẩm trước khi đánh giá.
+  </div>
 
+)}
       <div className="review-list">
         {reviews.length === 0 && (
           <p style={{ color:"var(--pd-muted)", textAlign:"center", padding:"24px 0", fontSize:14 }}>
@@ -360,6 +378,7 @@ function QtyInput({ value, onChange, min = 1, max }) {
 const ProductDetail = () => {
   const { id }   = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
 
   /* ── useCart: addItem cập nhật CartContext → Header tự re-render ── */
   const { addItem } = useCart();
@@ -375,6 +394,14 @@ const ProductDetail = () => {
   const [tab,        setTab]        = useState("desc");
   const [added,      setAdded]      = useState(false);
   const [adding,     setAdding]     = useState(false);
+  const [canReview, setCanReview] = useState(false);
+useEffect(() => {
+
+  const allowReview = location.state?.allowReview;
+
+  setCanReview(allowReview === true);
+
+}, [location.state]);
 
   useEffect(() => {
     if (!id) return;
@@ -400,6 +427,8 @@ const ProductDetail = () => {
             const content = relRaw?.content ?? relRaw?.data?.content ?? relRaw ?? [];
             setRelated(content.filter(b => String(b.productId) !== String(id)).slice(0, 4));
           } catch { setRelated([]); }
+          // kiểm tra user đã mua sách chưa
+
         }
 
         try {
@@ -705,7 +734,7 @@ const ProductDetail = () => {
           </div>
           <div className="pd-tabs__body">
             {tab === "desc"    && <TabDescription product={product} />}
-            {tab === "reviews" && <TabReviews productId={id} reviews={reviews} setReviews={setReviews} />}
+            {tab === "reviews" && <TabReviews productId={id} reviews={reviews} setReviews={setReviews} canReview={canReview} />}
             {tab === "related" && <TabRelated related={related} promotions={promotions} />}
           </div>
         </div>
