@@ -184,6 +184,7 @@ const Checkout = () => {
           } catch {}
         }
         setSuccess(true);
+        
       }
     } catch (err) {
       setError("Đặt hàng thất bại: " + err.message);

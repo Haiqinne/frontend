@@ -441,7 +441,7 @@ useEffect(() => {
     };
 
     load();
-  }, [id]);
+ }, [id, location.state?.refresh]);
 
   /* ── Thêm vào giỏ — dùng addItem từ CartContext
        → backend trả cart mới → CartContext cập nhật cartCount
@@ -565,7 +565,7 @@ useEffect(() => {
   /* ── Derived values ── */
   const name        = product.productName ?? "—";
   const price       = product.price       ?? 0;
-  const stock       = Number(product.productQuantity ?? product.stock ?? 0);
+  const stock = Number(product.stock ?? 0);
   const images      = getImages(product);
   const genreName   = product.genreName;
   const catName     = product.categoryName;

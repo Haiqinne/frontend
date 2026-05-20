@@ -206,8 +206,7 @@ const getImg = (b) => {
     ? url
     : `${IMG_BASE}${url}`;
 };
-  const getStock     = (b) => b.productQuantity ?? b.stock ?? 0;
-
+const getStock = (b) => b.stock ?? 0;
   // Khi chọn thể loại → tự điền categoryName
   const handleGenreSelect = (genreId) => {
     const found = allGenres.find(g => String(g.genreId) === String(genreId));
