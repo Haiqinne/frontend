@@ -17,7 +17,8 @@ import { getBillsByUser, updateBillStatus } from "../api/billApi";
 
   BillDetailDTO (đã cập nhật):
     productId, productName, quantity,
-    priceAtPurchase      ← MỚI (giá tại thời điểm mua, đã tính giảm giá)
+    priceAtPurchase,     ← MỚI (giá tại thời điểm mua, đã tính giảm giá)
+    productImage          ← MỚI (URL ảnh sản phẩm)
 
   UserDTO:    { id, username, email, role }
   AddressDTO: { addressId, userId, city, street, detailAddress, name, phoneNumber }
@@ -51,6 +52,26 @@ const MENU = [
 ];
 
 const EMPTY_ADDR = { name: "", phoneNumber: "", city: "", street: "", detailAddress: "" };
+
+/* ════════════════════════════════════════════════════════
+   Product Thumbnail (dùng chung cho modal chi tiết + list đơn hàng)
+════════════════════════════════════════════════════════ */
+function ProductThumb({ src, w = 36, h = 50, fontSize = 18 }) {
+  const [err, setErr] = useState(false);
+  const show = src && !err;
+  return (
+    <div style={{
+      width: w, height: h, background: "#F5EFE0", borderRadius: 6,
+      display: "flex", alignItems: "center", justifyContent: "center",
+      fontSize, flexShrink: 0, overflow: "hidden",
+    }}>
+      {show
+        ? <img src={src} alt="" onError={() => setErr(true)}
+            style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        : "📖"}
+    </div>
+  );
+}
 
 /* ════════════════════════════════════════════════════════
    PANEL: Thông tin cá nhân
@@ -543,11 +564,8 @@ function OrderDetailModal({ order, onClose }) {
                 padding: "12px 14px", borderBottom: i < items.length - 1 ? "1px solid #F0EBE3" : "none",
               }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  {/* Placeholder vì BillDetailDTO không có ảnh */}
-                  <div style={{ width: 36, height: 50, background: "#F5EFE0", borderRadius: 6,
-                    display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, flexShrink: 0 }}>
-                    📖
-                  </div>
+                  {/* Ảnh sản phẩm — productImage từ BillDetailDTO, fallback icon nếu thiếu/lỗi */}
+                  <ProductThumb src={item.productImage} />
                   <div>
                     {/* productName từ BillDetailDTO */}
                     <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: "#1C1917" }}>{item.productName}</p>
@@ -591,7 +609,7 @@ function OrderDetailModal({ order, onClose }) {
 /* ════════════════════════════════════════════════════════
    PANEL: Đơn hàng
    BillDTO: { billId, userId, addressId, detailAddress, time, status, totalMoney, items[] }
-   BillDetailDTO: { productId, productName, quantity, priceAtPurchase }
+   BillDetailDTO: { productId, productName, quantity, priceAtPurchase, productImage }
 ════════════════════════════════════════════════════════ */
 function PanelOrders({ userId }) {
   const navigate = useNavigate();
@@ -685,9 +703,12 @@ function PanelOrders({ userId }) {
                     <div className="pf-order-item__img-wrap" style={{
                       background: "#f5f0e8", display: "flex",
                       alignItems: "center", justifyContent: "center",
-                      fontSize: 20, borderRadius: 8, position: "relative",
+                      fontSize: 20, borderRadius: 8, position: "relative", overflow: "hidden",
                     }}>
-                      📖
+                      {item.productImage
+                        ? <img src={item.productImage} alt={item.productName}
+                            style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                        : "📖"}
                       {item.quantity > 1 && (
                         <span className="pf-order-item__qty">×{item.quantity}</span>
                       )}
@@ -796,26 +817,29 @@ function PanelOrders({ userId }) {
             }}
           >
 
-            <div>
-              <p
-                style={{
-                  margin: 0,
-                  fontWeight: 700,
-                  fontSize: 14,
-                }}
-              >
-                {item.productName}
-              </p>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <ProductThumb src={item.productImage} w={40} h={56} />
+              <div>
+                <p
+                  style={{
+                    margin: 0,
+                    fontWeight: 700,
+                    fontSize: 14,
+                  }}
+                >
+                  {item.productName}
+                </p>
 
-              <p
-                style={{
-                  margin: "4px 0 0",
-                  fontSize: 12,
-                  color: "#78716C",
-                }}
-              >
-                Số lượng: {item.quantity}
-              </p>
+                <p
+                  style={{
+                    margin: "4px 0 0",
+                    fontSize: 12,
+                    color: "#78716C",
+                  }}
+                >
+                  Số lượng: {item.quantity}
+                </p>
+              </div>
             </div>
 
             <button

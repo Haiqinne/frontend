@@ -22,13 +22,17 @@ import ManageReviews from "../pages/admin/ManageReviews";
 import ManageAuthors    from "../pages/admin/ManageAuthors";
 import ManagePublishers from "../pages/admin/ManagePublishers";
 
+import ScrollToTop from "../components/common/ScrollToTop";  // dòng import mới
+
 import AdminRoute from "./AdminRoute";
 
 
 function AppRouter() {
   return (
     <BrowserRouter>
-      <Routes>
+  <ScrollToTop />   {/* dòng thêm mới, đặt ngay đầu, trước <Routes> */}
+  <Routes>
+    ...
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
