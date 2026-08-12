@@ -6,9 +6,7 @@ const getToken   = () => localStorage.getItem("token") ?? "";
 const authHeader = () => ({ Authorization: `Bearer ${getToken()}`, "Content-Type": "application/json" });
 
 // UserDTO: { id, username, email, role }
-// UserRequest: { username, email, password, role }
-
-const EMPTY = { username: "", email: "", password: "", role: "USER" };
+// UserRequest: { username, email, role } — chỉ cho phép đổi role từ trang quản trị
 
 const ManageUsers = () => {
   const [users,   setUsers]   = useState([]);
@@ -34,7 +32,7 @@ const ManageUsers = () => {
       const list = Array.isArray(data) ? data : (data.data ?? data.content ?? []);
       setUsers(list);
       setTotal(list.length);
-    } catch (_) { setUsers([]); }
+    } catch (err) { console.error(err); setUsers([]); }
     finally { setLoading(false); }
   };
 
@@ -52,46 +50,24 @@ const ManageUsers = () => {
 
   const setField = (k, v) => setModal(m => ({ ...m, data: { ...m.data, [k]: v } }));
 
-  /* ── Create — POST /api/users ── */
-  /* ── Update — PUT  /api/users/{id} ── */
+  /* ── Update role — PUT /api/users/{id} ── */
   const handleSave = async () => {
     const d = modal.data;
-    if (!d.username?.trim() || !d.email?.trim()) {
-      alert("Vui lòng nhập Tên đăng nhập và Email!");
-      return;
-    }
-    if (modal.mode === "add" && !d.password?.trim()) {
-      alert("Vui lòng nhập mật khẩu!");
-      return;
-    }
     setSaving(true);
     try {
-      // UserRequest: { username, email, password, role }
+      // Chỉ cho phép đổi role; username/email giữ nguyên như dữ liệu gốc
       const body = {
-        username: d.username.trim(),
-        email:    d.email.trim(),
+        username: d.username,
+        email:    d.email,
         role:     d.role,
-        // password: chỉ gửi nếu có nhập (update có thể để trống để giữ nguyên)
-        ...(d.password?.trim() ? { password: d.password.trim() } : {}),
       };
 
-      if (modal.mode === "add") {
-        // POST /api/users
-        const res = await fetch(`${API}/users`, {
-          method:  "POST",
-          headers: authHeader(),
-          body:    JSON.stringify(body),
-        });
-        if (!res.ok) { const e = await res.text(); throw new Error(e); }
-      } else {
-        // PUT /api/users/{id}
-        const res = await fetch(`${API}/users/${d.id}`, {
-          method:  "PUT",
-          headers: authHeader(),
-          body:    JSON.stringify(body),
-        });
-        if (!res.ok) { const e = await res.text(); throw new Error(e); }
-      }
+      const res = await fetch(`${API}/users/${d.id}`, {
+        method:  "PUT",
+        headers: authHeader(),
+        body:    JSON.stringify(body),
+      });
+      if (!res.ok) { const e = await res.text(); throw new Error(e); }
 
       await fetchUsers();
       setModal(null);
@@ -124,10 +100,6 @@ const ManageUsers = () => {
           <h1 className="adm-page-title">Người dùng</h1>
           <p className="adm-page-sub">{total} tài khoản trong hệ thống</p>
         </div>
-        <button className="adm-btn adm-btn--primary"
-          onClick={() => setModal({ mode: "add", data: { ...EMPTY } })}>
-          + Thêm người dùng
-        </button>
       </div>
 
       {/* Stat cards */}
@@ -216,8 +188,8 @@ const ManageUsers = () => {
                   <td>
                     <div className="adm-actions-cell">
                       <button className="adm-icon-btn adm-icon-btn--edit"
-                        onClick={() => setModal({ mode:"edit", data:{ ...u, password:"" } })}
-                        title="Sửa">✏️</button>
+                        onClick={() => setModal({ mode:"edit", data:{ ...u } })}
+                        title="Đổi vai trò">✏️</button>
                       <button className="adm-icon-btn adm-icon-btn--del"
                         onClick={() => setDelId(u.id)}
                         title="Xóa"
@@ -232,55 +204,42 @@ const ManageUsers = () => {
         <Pagination page={page} total={filtered.length} perPage={PER} onChange={setPage} />
       </div>
 
-      {/* Modal thêm / sửa */}
+      {/* Modal đổi vai trò */}
       {modal && (
         <Modal
-          title={modal.mode==="add" ? "➕ Thêm người dùng" : "✏️ Sửa người dùng"}
+          title="🛡️ Đổi vai trò người dùng"
           onClose={() => setModal(null)}
           onSave={handleSave}
           saveLabel={saving ? "Đang lưu..." : "Lưu"}
         >
           <div className="adm-form-grid">
 
-            {/* Username — UserRequest.username */}
+            {/* Tên đăng nhập — chỉ đọc */}
             <div className="adm-field adm-field--full">
-              <label className="adm-field__label">Tên đăng nhập *</label>
-              <input className="adm-field__input"
-                placeholder="nguyenvana"
-                value={modal.data.username ?? ""}
-                onChange={e => setField("username", e.target.value)}
-                autoFocus />
+              <label className="adm-field__label">Tên đăng nhập</label>
+              <div className="adm-field__input" style={{ background:"var(--a-surface2)", color:"var(--a-text2)" }}>
+                {modal.data.username ?? "—"}
+              </div>
             </div>
 
-            {/* Email — UserRequest.email */}
-            <div className="adm-field">
-              <label className="adm-field__label">Email *</label>
-              <input className="adm-field__input" type="email"
-                placeholder="email@gmail.com"
-                value={modal.data.email ?? ""}
-                onChange={e => setField("email", e.target.value)} />
+            {/* Email — chỉ đọc */}
+            <div className="adm-field adm-field--full">
+              <label className="adm-field__label">Email</label>
+              <div className="adm-field__input" style={{ background:"var(--a-surface2)", color:"var(--a-text2)" }}>
+                {modal.data.email ?? "—"}
+              </div>
             </div>
 
-            {/* Role — UserRequest.role */}
-            <div className="adm-field">
+            {/* Role — UserRequest.role, trường duy nhất được phép sửa */}
+            <div className="adm-field adm-field--full">
               <label className="adm-field__label">Vai trò</label>
               <select className="adm-field__select"
                 value={modal.data.role}
-                onChange={e => setField("role", e.target.value)}>
+                onChange={e => setField("role", e.target.value)}
+                autoFocus>
                 <option value="USER">USER</option>
                 <option value="ADMIN">ADMIN</option>
               </select>
-            </div>
-
-            {/* Password — UserRequest.password */}
-            <div className="adm-field adm-field--full">
-              <label className="adm-field__label">
-                Mật khẩu {modal.mode==="add" ? "*" : "(để trống = giữ nguyên)"}
-              </label>
-              <input className="adm-field__input" type="password"
-                placeholder={modal.mode==="add" ? "Nhập mật khẩu..." : "••••••••"}
-                value={modal.data.password ?? ""}
-                onChange={e => setField("password", e.target.value)} />
             </div>
 
           </div>

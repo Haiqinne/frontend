@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import Header from "../components/common/Header";
 import Footer from "../components/common/Footer";
 import { getProductsPage } from "../api/productApi";
-import { getGenres } from "../api/genreApi";
+import { getCategories } from "../api/categoryApi";
 import { getAllPromotions } from "../api/promotionApi";
 
 const fmt = (n) => n.toLocaleString("vi-VN") + "đ";
@@ -116,6 +116,22 @@ const styles = `
     background: rgba(194,112,15,0.15);
     color: var(--h-amber, #C2700F);
   }
+
+  .sp-category-chevron {
+    display: inline-block;
+    transition: transform var(--h-ease, 0.22s ease);
+    font-size: 10px;
+    color: var(--h-muted, #78716C);
+  }
+  .sp-category-item.expanded .sp-category-chevron { transform: rotate(90deg); }
+  .sp-category-item.expanded { color: var(--h-amber, #C2700F); }
+
+  .sp-genre-sublist {
+    margin: 2px 0 6px 10px;
+    padding-left: 10px;
+    border-left: 2px solid var(--h-border, #E8DECE);
+  }
+  .sp-genre-sublist .sp-genre-item { font-size: 12.5px; padding: 6px 10px; }
 
   .sp-filter-option {
     padding: 8px 10px;
@@ -486,27 +502,44 @@ const ShopPage = () => {
   /* read ?filter= from URL (set by ProductSection "Xem tất cả") */
   const urlFilter = searchParams.get("filter") || "all";
 
-  const [books,    setBooks]    = useState([]);
-  const [genres,   setGenres]   = useState([]);
-  const [loading,  setLoading]  = useState(true);
+  const [books,      setBooks]      = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [loading,    setLoading]    = useState(true);
 
-  const [selectedGenre, setSelectedGenre] = useState(null);
-  const [rating,        setRating]        = useState(0);
-  const [priceRange,    setPriceRange]    = useState(null);
-  const [sort,          setSort]          = useState(
+  const [expandedCategory, setExpandedCategory] = useState(null);
+  const [selectedGenre,    setSelectedGenre]    = useState(null);
+  const [rating,           setRating]           = useState(0);
+  const [priceRange,       setPriceRange]       = useState(null);
+  const [sort,              setSort]            = useState(
     urlFilter === "sale" ? "discount" : "default"
   );
   const [page, setPage] = useState(1);
-  const genreIdParam = searchParams.get("genreId");
+  const genreIdParam    = searchParams.get("genreId");
+  const categoryIdParam = searchParams.get("categoryId");
 
-useEffect(() => {
-  if (genreIdParam) {
-    setSelectedGenre(Number(genreIdParam));
-  }
-}, [genreIdParam]);
-  /* load genres */
+  /* flat list of genres across all categories, for counts/labels */
+  const genres = categories.flatMap((c) =>
+    (c.genres || []).map((g) => ({ ...g, categoryId: c.categoryId }))
+  );
+
   useEffect(() => {
-    getGenres().then(setGenres).catch(console.error);
+    if (genreIdParam) {
+      const id = Number(genreIdParam);
+      setSelectedGenre(id);
+      const parent = categories.find((c) =>
+        (c.genres || []).some((g) => g.genreId === id)
+      );
+      if (parent) setExpandedCategory(parent.categoryId);
+    }
+  }, [genreIdParam, categories]);
+
+  useEffect(() => {
+    if (categoryIdParam) setExpandedCategory(Number(categoryIdParam));
+  }, [categoryIdParam]);
+
+  /* load categories (each embeds its genres) */
+  useEffect(() => {
+    getCategories().then(setCategories).catch(console.error);
   }, []);
 
   /* load products + promotions */
@@ -583,6 +616,9 @@ useEffect(() => {
   const totalPages   = Math.ceil(sorted.length / PER_PAGE);
   const displayBooks = sorted.slice((page - 1) * PER_PAGE, page * PER_PAGE);
 
+  const handleCategory = (id) => {
+    setExpandedCategory((prev) => (prev === id ? null : id));
+  };
   const handleGenre = (id) => { setSelectedGenre(id); setPage(1); };
   const handlePrice = (r)  => { setPriceRange(prev => prev === r ? null : r); setPage(1); };
   const handleRating = (r) => { setRating(prev => prev === r ? 0 : r); setPage(1); };
@@ -632,26 +668,50 @@ useEffect(() => {
         {/* ── SIDEBAR ── */}
         <aside className="sp-sidebar">
 
-          {/* Genre */}
+          {/* Category → Genre */}
           <div className="sp-sidebar-box">
-            <p className="sp-sidebar-title">Thể loại</p>
+            <p className="sp-sidebar-title">Danh mục</p>
             <div
               className={`sp-genre-item ${!selectedGenre ? "active" : ""}`}
-              onClick={() => handleGenre(null)}
+              onClick={() => { handleGenre(null); setExpandedCategory(null); }}
             >
               <span>Tất cả</span>
               <span className="sp-genre-count">{books.length}</span>
             </div>
-            {genres.map((g) => (
-              <div
-                key={g.genreId}
-                className={`sp-genre-item ${selectedGenre === g.genreId ? "active" : ""}`}
-                onClick={() => handleGenre(g.genreId)}
-              >
-                <span>{g.genreName}</span>
-                <span className="sp-genre-count">{genreCounts[g.genreId] || 0}</span>
-              </div>
-            ))}
+            {categories.map((c) => {
+              const isExpanded = expandedCategory === c.categoryId;
+              const catGenres = c.genres || [];
+              return (
+                <div key={c.categoryId}>
+                  <div
+                    className={`sp-genre-item sp-category-item ${isExpanded ? "expanded" : ""}`}
+                    onClick={() => handleCategory(c.categoryId)}
+                  >
+                    <span>{c.categoryName}</span>
+                    <span className="sp-category-chevron">▶</span>
+                  </div>
+                  {isExpanded && (
+                    <div className="sp-genre-sublist">
+                      {catGenres.length === 0 && (
+                        <div style={{ fontSize: "12px", color: "var(--h-muted)", padding: "4px 10px" }}>
+                          Chưa có thể loại
+                        </div>
+                      )}
+                      {catGenres.map((g) => (
+                        <div
+                          key={g.genreId}
+                          className={`sp-genre-item ${selectedGenre === g.genreId ? "active" : ""}`}
+                          onClick={() => handleGenre(g.genreId)}
+                        >
+                          <span>{g.genreName}</span>
+                          <span className="sp-genre-count">{genreCounts[g.genreId] || 0}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
 
           {/* Price */}

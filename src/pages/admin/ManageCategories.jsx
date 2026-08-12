@@ -1,12 +1,19 @@
 import { useEffect, useState } from "react";
 import { Modal, ConfirmDelete, SearchBar } from "./adminUtils";
 import { getCategories, createCategory, updateCategory, deleteCategory } from "../../api/categoryApi";
+import { Folder } from "lucide-react";
+import {
+  CATEGORY_ICON_MAP as ICON_MAP,
+  CATEGORY_ICON_NAMES as ICON_NAMES,
+  DEFAULT_CATEGORY_ICON as DEFAULT_ICON,
+} from "../../utils/categoryIcons";
+import CategoryIcon from "../../components/common/CategoryIcon";
 
-const EMPTY = { name: "", slug: "", desc: "", status: "active" };
+const EMPTY = { name: "", slug: "", desc: "", status: "active", icon: DEFAULT_ICON };
 
 const toSlug = (str) =>
   str.toLowerCase().normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d")
+    .replace(/\p{Diacritic}/gu, "").replace(/đ/g, "d")
     .replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, "-");
 
 // Màu badge xoay vòng theo index
@@ -32,7 +39,7 @@ const ManageCategories = () => {
     setLoading(true);
     try {
       const data = await getCategories();
-      // API trả về: [{categoryId, categoryName, genres:[{genreId, genreName},...]}]
+      // API trả về: [{categoryId, categoryName, icon, genres:[{genreId, genreName},...]}]
       const mapped = data.map((c) => ({
         id:     c.categoryId,
         name:   c.categoryName,
@@ -42,6 +49,8 @@ const ManageCategories = () => {
         count:  Array.isArray(c.genres) ? c.genres.length : (c.count ?? 0),
         genres: c.genres ?? [],
         status: c.status ?? "active",
+        // Icon Lucide (tên PascalCase); fallback Folder nếu chưa có/không hợp lệ
+        icon:   ICON_MAP[c.icon] ? c.icon : DEFAULT_ICON,
       }));
       setList(mapped);
     } catch (err) {
@@ -67,10 +76,11 @@ const ManageCategories = () => {
     if (!d.name.trim()) return;
     setSaving(true);
     try {
+      const body = { categoryName: d.name.trim(), icon: d.icon || DEFAULT_ICON };
       if (modal.mode === "add") {
-        await createCategory({ categoryName: d.name.trim() });
+        await createCategory(body);
       } else {
-        await updateCategory(d.id, { categoryName: d.name.trim() });
+        await updateCategory(d.id, body);
       }
       await fetchData();
       setModal(null);
@@ -105,7 +115,7 @@ const ManageCategories = () => {
         {loading
           ? Array(3).fill(0).map((_,i)=>(
               <div key={i} className="adm-stat-card" style={{ opacity:.4 }}>
-                <div className="adm-stat-card__icon" style={{ background:"var(--a-surface2)" }}>🗂</div>
+                <div className="adm-stat-card__icon" style={{ background:"var(--a-surface2)" }}><Folder size={20} /></div>
                 <div><div className="adm-stat-card__val">—</div><div className="adm-stat-card__label">Đang tải</div></div>
               </div>
             ))
@@ -115,7 +125,9 @@ const ManageCategories = () => {
                 <div key={c.id} className="adm-stat-card" style={{ cursor:"pointer" }}
                   onClick={()=>setSearch(c.name)}>
                   <div className="adm-stat-card__icon"
-                    style={{ background:col.bg, color:col.text, fontSize:20 }}>🗂</div>
+                    style={{ background:col.bg, color:col.text, fontSize:20 }}>
+                    <CategoryIcon name={c.icon} size={20} />
+                  </div>
                   <div>
                     <div className="adm-stat-card__val" style={{ fontSize:16 }}>{c.name}</div>
                     <div className="adm-stat-card__label">{c.count} thể loại</div>
@@ -146,7 +158,7 @@ const ManageCategories = () => {
                   </div>
                 </td></tr>
               ) : filtered.length === 0 ? (
-                <tr><td colSpan={6}><div className="adm-empty"><span>🗂</span><p>Không tìm thấy danh mục nào</p></div></td></tr>
+                <tr><td colSpan={6}><div className="adm-empty"><Folder size={32} /><p>Không tìm thấy danh mục nào</p></div></td></tr>
               ) : filtered.map((c, i) => {
                 const col = CAT_COLORS[i % CAT_COLORS.length];
                 return (
@@ -158,8 +170,10 @@ const ManageCategories = () => {
                           width:36,height:36,borderRadius:8,
                           background:col.bg,border:`1.5px solid ${col.border}`,
                           display:"flex",alignItems:"center",justifyContent:"center",
-                          fontSize:16,flexShrink:0,
-                        }}>🗂</div>
+                          color:col.text,flexShrink:0,
+                        }}>
+                          <CategoryIcon name={c.icon} size={18} />
+                        </div>
                         <span style={{fontWeight:600,color:"var(--a-text)"}}>{c.name}</span>
                       </div>
                     </td>
@@ -244,11 +258,36 @@ const ManageCategories = () => {
                 onChange={(e)=>setField("slug",e.target.value)}
                 style={{fontFamily:"var(--a-mono)",fontSize:12,color:"var(--a-text3)"}} />
             </div>
+
+            {/* Chọn icon Lucide */}
+            <div className="adm-field">
+              <label className="adm-field__label">Icon</label>
+              <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+                {ICON_NAMES.map((iconName) => (
+                  <button key={iconName} type="button"
+                    onClick={()=>setField("icon", iconName)}
+                    title={iconName}
+                    style={{
+                      width:36,height:36,padding:0,boxSizing:"border-box",flexShrink:0,
+                      borderRadius:7,
+                      display:"flex",alignItems:"center",justifyContent:"center",
+                      border:`2px solid ${modal.data.icon===iconName?"var(--a-amber)":"var(--a-border)"}`,
+                      background:modal.data.icon===iconName?"var(--a-amber-pale)":"var(--a-surface2)",
+                      color:modal.data.icon===iconName?"var(--a-amber)":"var(--a-text2)",
+                      cursor:"pointer",transition:"all .15s",
+                    }}>
+                    <CategoryIcon name={iconName} size={18} />
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
           {/* Preview */}
           {modal.data.name && (
             <div style={{marginTop:16,padding:"12px 16px",background:"var(--a-surface2)",borderRadius:8,border:"1px solid var(--a-border)",display:"flex",alignItems:"center",gap:12}}>
-              <div style={{width:36,height:36,borderRadius:8,background:"var(--a-amber-pale)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:18}}>🗂</div>
+              <div style={{width:36,height:36,borderRadius:8,background:"var(--a-amber-pale)",display:"flex",alignItems:"center",justifyContent:"center",color:"var(--a-amber)"}}>
+                <CategoryIcon name={modal.data.icon} size={18} />
+              </div>
               <div>
                 <div style={{fontWeight:700,fontSize:13,color:"var(--a-text)"}}>{modal.data.name}</div>
                 <div style={{fontSize:11,color:"var(--a-text3)"}}>/{modal.data.slug}</div>

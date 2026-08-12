@@ -30,15 +30,21 @@ const NEXT_STATUS = {
   SHIPPING:  "DELIVERED",
 };
 
+// Đơn thanh toán QR có thể được backend trả về status khác/rỗng khi vừa
+// tạo (trước khi webhook xác nhận) → coi như PENDING để vẫn hiện badge/icon
+// và các bước xác nhận, giống hệt đơn COD.
+const normalizeStatus = (status) => (STATUS_MAP[status] ? status : "PENDING");
+
 const PER = 8;
 
 /* ════════════════════════════════════════════════════════
    ORDER DETAIL MODAL
 ════════════════════════════════════════════════════════ */
 function OrderDetailModal({ order, onClose, onUpdateStatus }) {
-  const st    = STATUS_MAP[order.status];
+  const statusKey = normalizeStatus(order.status);
+  const st    = STATUS_MAP[statusKey];
   const items = order.items ?? [];
-  const next  = NEXT_STATUS[order.status];
+  const next  = NEXT_STATUS[statusKey];
   const [updating, setUpdating] = useState(false);
 
   const handleUpdate = async (status) => {
@@ -146,7 +152,7 @@ function OrderDetailModal({ order, onClose, onUpdateStatus }) {
           </div>
 
           {/* Cập nhật trạng thái */}
-          {order.status !== "DELIVERED" && order.status !== "CANCELLED" && (
+          {statusKey !== "DELIVERED" && statusKey !== "CANCELLED" && (
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <div style={{ fontSize: 11, fontWeight: 800, color: "var(--a-text3)",
                 textTransform: "uppercase", letterSpacing: "0.8px" }}>
@@ -165,7 +171,7 @@ function OrderDetailModal({ order, onClose, onUpdateStatus }) {
                   </button>
                 )}
                 {/* Nút hủy — chỉ hiện khi chưa giao */}
-                {order.status !== "SHIPPING" && order.status !== "DELIVERED" && (
+                {statusKey !== "SHIPPING" && statusKey !== "DELIVERED" && (
                   <button
                     className="adm-btn adm-btn--danger"
                     onClick={() => handleUpdate("CANCELLED")}
@@ -225,7 +231,7 @@ const ManageOrders = () => {
 
   /* Stats */
   const counts = Object.keys(STATUS_MAP).reduce((acc, k) => {
-    acc[k] = orders.filter((o) => o.status === k).length;
+    acc[k] = orders.filter((o) => normalizeStatus(o.status) === k).length;
     return acc;
   }, {});
 
@@ -235,7 +241,7 @@ const ManageOrders = () => {
     const matchQ = String(o.billId).includes(q)
       || String(o.userId).includes(q)
       || (o.detailAddress ?? "").toLowerCase().includes(q);
-    const matchF = filter === "all" || o.status === filter;
+    const matchF = filter === "all" || normalizeStatus(o.status) === filter;
     return matchQ && matchF;
   });
 
@@ -317,9 +323,10 @@ const ManageOrders = () => {
                   </td>
                 </tr>
               ) : paged.map((o) => {
-                const st    = STATUS_MAP[o.status];
+                const statusKey = normalizeStatus(o.status);
+                const st    = STATUS_MAP[statusKey];
                 const items = o.items ?? [];
-                const next  = NEXT_STATUS[o.status];
+                const next  = NEXT_STATUS[statusKey];
                 return (
                   <tr key={o.billId}>
                     <td className="mono">#{o.billId}</td>
@@ -361,7 +368,7 @@ const ManageOrders = () => {
                           </button>
                         )}
                         {/* Quick action: hủy đơn (chỉ PENDING, CONFIRMED) */}
-                        {(o.status === "PENDING" || o.status === "CONFIRMED") && (
+                        {(statusKey === "PENDING" || statusKey === "CONFIRMED") && (
                           <button
                             className="adm-icon-btn adm-icon-btn--del"
                             onClick={() => {

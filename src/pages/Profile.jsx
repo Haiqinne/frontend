@@ -36,6 +36,11 @@ const STATUS_CONFIG = {
   CANCELLED: { label: "Đã hủy",       color: "#DC2626", bg: "#FEE2E2", border: "#FECACA", icon: "❌" },
 };
 
+// Đơn thanh toán QR có thể trả về status khác/rỗng lúc vừa tạo (trước khi
+// webhook xác nhận) → coi như PENDING để badge/icon và tab lọc vẫn hoạt động
+// giống hệt đơn COD.
+const normalizeStatus = (status) => (STATUS_CONFIG[status] ? status : "PENDING");
+
 const ORDER_TABS = [
   { id: "all",       label: "Tất cả"       },
   { id: "PENDING",   label: "Chờ xác nhận" },
@@ -642,7 +647,7 @@ function PanelOrders({ userId }) {
 
   const filtered = activeTab === "all"
     ? orders
-    : orders.filter((o) => o.status === activeTab);
+    : orders.filter((o) => normalizeStatus(o.status) === activeTab);
 
   if (loading) return <div className="pf-panel"><p style={{ padding: 40, textAlign: "center", color: "#78716C" }}>Đang tải...</p></div>;
 
@@ -657,7 +662,7 @@ function PanelOrders({ userId }) {
 
       <div className="pf-order-tabs">
         {ORDER_TABS.map((t) => {
-          const count = t.id === "all" ? orders.length : orders.filter((o) => o.status === t.id).length;
+          const count = t.id === "all" ? orders.length : orders.filter((o) => normalizeStatus(o.status) === t.id).length;
           return (
             <button key={t.id}
               className={`pf-order-tab ${activeTab === t.id ? "pf-order-tab--active" : ""}`}
@@ -728,7 +733,7 @@ function PanelOrders({ userId }) {
                   <span className="pf-order-card__total-amt">{fmt(order.totalMoney)}</span>
                 </div>
                 <div className="pf-order-card__btns">
-                  {order.status === "PENDING" && (
+                  {normalizeStatus(order.status) === "PENDING" && (
                     <button className="pf-btn pf-btn--danger pf-btn--sm"
                       onClick={() => handleCancel(order.billId)}>Hủy đơn</button>
                   )}

@@ -176,7 +176,13 @@ body {
   transition: all var(--h-ease);
 }
 .navbar__dropdown-item:hover { background: var(--h-amber-pale); color: var(--h-amber); }
-.navbar__dropdown-icon { font-size: 18px; }
+.navbar__dropdown-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--h-amber);
+}
 .navbar__dropdown-footer {
   border-top: 1px solid var(--h-border);
   padding-top: 12px;

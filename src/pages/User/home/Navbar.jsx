@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import "../../../styles/navbar.css";
 import { getCategories } from "../../../api/categoryApi";
+import { DEFAULT_CATEGORY_ICON } from "../../../utils/categoryIcons";
+import CategoryIcon from "../../../components/common/CategoryIcon";
 
 const Navbar = () => {
   const [dropOpen, setDropOpen] = useState(false);
@@ -15,7 +17,7 @@ const Navbar = () => {
         const mapped = data.map((c) => ({
           id: c.categoryId,
           label: c.categoryName,
-          icon: "📚",
+          icon: c.icon || DEFAULT_CATEGORY_ICON,
         }));
 
         setCategories(mapped);
@@ -65,7 +67,9 @@ const Navbar = () => {
                       to={`/shop?categoryId=${cat.id}`}
                       className="navbar__dropdown-item"
                     >
-                      <span className="navbar__dropdown-icon">{cat.icon}</span>
+                      <span className="navbar__dropdown-icon">
+                        <CategoryIcon name={cat.icon} size={18} />
+                      </span>
                       <span>{cat.label}</span>
                     </Link>
                   ))}

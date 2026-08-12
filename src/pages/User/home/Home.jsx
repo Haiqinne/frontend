@@ -22,11 +22,11 @@ function CategoryGrid() {
   }, []);
   const genreIcons = {
   "Tiểu thuyết": "📖",
-  "Truyện ngắn": "📝",
+  "Truyện ngắn": "✍️",
   "Kinh doanh": "💼",
-  "Marketing": "📊",
-  "Phát triển bản thân": "🧠",
-  "Truyện tranh": "🎨",
+  "Marketing": "📢",
+  "Phát triển bản thân": "🌱",
+  "Truyện tranh": "🦸",
   "Lập trình": "💻",
   "AI": "🤖",
 };

@@ -1,5 +1,12 @@
 const BASE_URL = "http://localhost:8080/api/genres";
 
+const getToken = () => localStorage.getItem("token") ?? "";
+
+const authHeader = () => ({
+  Authorization: `Bearer ${getToken()}`,
+  "Content-Type": "application/json",
+});
+
 // GET ALL
 export const getGenres = async () => {
   const res = await fetch(BASE_URL);
@@ -11,9 +18,7 @@ export const getGenres = async () => {
 export const createGenre = async (data) => {
   const res = await fetch(BASE_URL, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: authHeader(),
     body: JSON.stringify(data),
   });
   if (!res.ok) throw new Error("Create genre failed");
@@ -24,9 +29,7 @@ export const createGenre = async (data) => {
 export const updateGenre = async (id, data) => {
   const res = await fetch(`${BASE_URL}/${id}`, {
     method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: authHeader(),
     body: JSON.stringify(data),
   });
   if (!res.ok) throw new Error("Update genre failed");
@@ -37,6 +40,7 @@ export const updateGenre = async (id, data) => {
 export const deleteGenre = async (id) => {
   const res = await fetch(`${BASE_URL}/${id}`, {
     method: "DELETE",
+    headers: authHeader(),
   });
   if (!res.ok) throw new Error("Delete genre failed");
 };

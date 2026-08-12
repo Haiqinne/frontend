@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Modal, ConfirmDelete, SearchBar, Pagination } from "./adminUtils";
+import { getProductsPage } from "../../api/productApi";
 
 const API = "/api";
 const getToken = () => localStorage.getItem("token") ?? "";
@@ -16,33 +17,47 @@ const ManageAuthors = () => {
   const [delId,    setDelId]    = useState(null);
   const [saving,   setSaving]   = useState(false);
   const [page,     setPage]     = useState(1);
-  // Thống kê: mỗi author có bao nhiêu sách
-  const [bookCount, setBookCount] = useState({});
   const PER = 10;
 
-  /* ── Fetch authors ── */
+  /* ── Fetch authors (API không hỗ trợ phân trang → tải hết rồi phân trang ở FE) ── */
   const fetchAuthors = async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ page: page - 1, size: PER });
-      const res  = await fetch(`${API}/authors?${params}`, {
+      const res  = await fetch(`${API}/authors`, {
         headers: { Authorization: `Bearer ${getToken()}` },
       });
       const data = await res.json();
       const content = data.content ?? data.data?.content ?? data.data ?? (Array.isArray(data) ? data : []);
-      const totalEl = data.totalElements ?? data.data?.totalElements ?? content.length;
-      setAuthors(content);
-      setTotal(totalEl);
-    } catch (_) { setAuthors([]); }
+
+      // Ghép sách liên kết theo tên tác giả (sản phẩm chỉ trả về authorNames[], không có authorId)
+      const productsRes = await getProductsPage(0, 1000);
+      const products = productsRes.content ?? [];
+      const booksByAuthor = {};
+      products.forEach((prod) => {
+        (prod.authorNames ?? []).forEach((name) => {
+          const key = name.trim().toLowerCase();
+          (booksByAuthor[key] ??= []).push(prod);
+        });
+      });
+
+      const merged = content.map((a) => ({
+        ...a,
+        books: booksByAuthor[(a.authorName ?? a.author_name ?? "").trim().toLowerCase()] ?? [],
+      }));
+
+      setAuthors(merged);
+      setTotal(merged.length);
+    } catch (err) { console.error(err); setAuthors([]); setTotal(0); }
     finally { setLoading(false); }
   };
 
-  useEffect(() => { fetchAuthors(); }, [page]);
+  useEffect(() => { fetchAuthors(); }, []);
 
-  /* ── Filter client-side ── */
-  const filtered = authors.filter((a) =>
+  /* ── Filter + phân trang client-side ── */
+  const filteredAll = authors.filter((a) =>
     (a.authorName ?? a.author_name ?? "").toLowerCase().includes(search.toLowerCase())
   );
+  const filtered = filteredAll.slice((page - 1) * PER, page * PER);
 
   /* ── Helpers ── */
   const openAdd  = () => setModal({ mode: "add",  data: { ...EMPTY } });
@@ -100,7 +115,7 @@ const ManageAuthors = () => {
       <div className="adm-card">
         <div className="adm-card__header">
           <h3 className="adm-card__title">Danh sách tác giả</h3>
-          <SearchBar value={search} onChange={(v) => { setSearch(v); }} placeholder="Tìm tên tác giả..." />
+          <SearchBar value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Tìm tên tác giả..." />
         </div>
 
         <div className="adm-table-wrap">
@@ -125,7 +140,6 @@ const ManageAuthors = () => {
               ) : filtered.map((a) => {
                 const id   = a.authorId   ?? a.author_id;
                 const name = a.authorName ?? a.author_name ?? "—";
-                // books là mảng nếu API trả về kèm (author_detail join)
                 const books = a.books ?? a.products ?? [];
                 return (
                   <tr key={id}>
@@ -146,7 +160,17 @@ const ManageAuthors = () => {
                     </td>
                     <td>
                       {books.length > 0 ? (
-                        <span className="adm-badge adm-badge--blue">{books.length} sách</span>
+                        <div style={{ display:"flex", flexWrap:"wrap", alignItems:"center", gap:4 }}>
+                          <span className="adm-badge adm-badge--blue" style={{ fontWeight:700 }}>{books.length} sách</span>
+                          {books.slice(0, 3).map((b, i) => (
+                            <span key={i} className="adm-badge adm-badge--gray" style={{ fontSize:10 }}>
+                              {b.productName ?? b.name ?? `Sách ${i+1}`}
+                            </span>
+                          ))}
+                          {books.length > 3 && (
+                            <span className="adm-badge adm-badge--gray" style={{ fontSize:10 }}>+{books.length-3}</span>
+                          )}
+                        </div>
                       ) : (
                         <span className="adm-badge adm-badge--gray">Chưa có sách</span>
                       )}
@@ -163,7 +187,7 @@ const ManageAuthors = () => {
             </tbody>
           </table>
         </div>
-        <Pagination page={page} total={total} perPage={PER} onChange={setPage} />
+        <Pagination page={page} total={filteredAll.length} perPage={PER} onChange={setPage} />
       </div>
 
       {/* Modal */}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Modal, ConfirmDelete, SearchBar } from "./adminUtils";
 import { getGenres, createGenre, updateGenre, deleteGenre } from "../../api/genreApi";
+import { getProductsPage } from "../../api/productApi";
 
 const COLORS = ["#F59E0B","#3B82F6","#10B981","#EF4444","#8B5CF6","#F97316","#06B6D4","#EC4899"];
 const ICONS  = ["📚","📖","✍️","🔬","💼","📊","🎨","👶","🌍","💻","🧠","❤️","🔍","🚀","📝"];
@@ -28,6 +29,15 @@ const ManageGenres = () => {
   const fetchAll = async () => {
     setLoading(true);
     try {
+      // Số sách theo từng thể loại (API danh mục/thể loại không trả kèm count)
+      const productsRes = await getProductsPage(0, 1000);
+      const products = productsRes.content ?? [];
+      const countByGenre = {};
+      products.forEach((p) => {
+        if (p.genreId == null) return;
+        countByGenre[p.genreId] = (countByGenre[p.genreId] ?? 0) + 1;
+      });
+
       const token = localStorage.getItem("token") ?? "";
       const res   = await fetch("/api/categories", {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -45,8 +55,8 @@ const ManageGenres = () => {
 
       // Flat genres từ tất cả categories
       const genreList = [];
-      catList.forEach((c, ci) => {
-        (c.genres ?? []).forEach((g, gi) => {
+      catList.forEach((c) => {
+        (c.genres ?? []).forEach((g) => {
           const idx = genreList.length;
           genreList.push({
             id:           g.genreId,
@@ -54,7 +64,7 @@ const ManageGenres = () => {
             icon:         ICONS[idx % ICONS.length],
             color:        COLORS[idx % COLORS.length],
             desc:         g.desc ?? "",
-            count:        g.count ?? 0,
+            count:        countByGenre[g.genreId] ?? 0,
             categoryId:   c.categoryId,
             categoryName: c.categoryName,
           });
@@ -66,18 +76,25 @@ const ManageGenres = () => {
       // Fallback: gọi getGenres() nếu categories API không có genres[]
       try {
         const data = await getGenres();
+        const productsRes = await getProductsPage(0, 1000);
+        const products = productsRes.content ?? [];
+        const countByGenre = {};
+        products.forEach((p) => {
+          if (p.genreId == null) return;
+          countByGenre[p.genreId] = (countByGenre[p.genreId] ?? 0) + 1;
+        });
         const mapped = data.map((g, i) => ({
           id:           g.genreId,
           name:         g.genreName,
           icon:         ICONS[i % ICONS.length],
           color:        COLORS[i % COLORS.length],
           desc:         g.desc ?? "",
-          count:        g.count ?? 0,
+          count:        countByGenre[g.genreId] ?? 0,
           categoryId:   g.category?.categoryId ?? g.categoryId ?? null,
           categoryName: g.category?.categoryName ?? g.categoryName ?? "—",
         }));
         setList(mapped);
-      } catch (_) { alert("Lỗi load thể loại"); }
+      } catch (err2) { console.error(err2); alert("Lỗi load thể loại"); }
     } finally { setLoading(false); }
   };
 

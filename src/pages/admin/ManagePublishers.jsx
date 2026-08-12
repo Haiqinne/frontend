@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Modal, ConfirmDelete, SearchBar, Pagination } from "./adminUtils";
+import { getProductsPage } from "../../api/productApi";
 
 const API = "/api";
 const getToken = () => localStorage.getItem("token") ?? "";
@@ -21,29 +22,44 @@ const ManagePublishers = () => {
   const [page,       setPage]       = useState(1);
   const PER = 10;
 
-  /* ── Fetch publishers ── */
+  /* ── Fetch publishers (API không hỗ trợ phân trang → tải hết rồi phân trang ở FE) ── */
   const fetchPublishers = async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ page: page - 1, size: PER });
-      const res  = await fetch(`${API}/publishers?${params}`, {
+      const res  = await fetch(`${API}/publishers`, {
         headers: { Authorization: `Bearer ${getToken()}` },
       });
       const data = await res.json();
       const content = data.content ?? data.data?.content ?? data.data ?? (Array.isArray(data) ? data : []);
-      const totalEl = data.totalElements ?? data.data?.totalElements ?? content.length;
-      setPublishers(content);
-      setTotal(totalEl);
-    } catch (_) { setPublishers([]); }
+
+      // Ghép số sách/đầu sách liên kết từ danh sách sản phẩm (API publisher không trả kèm)
+      const productsRes = await getProductsPage(0, 1000);
+      const products = productsRes.content ?? [];
+      const booksByPublisher = {};
+      products.forEach((prod) => {
+        const pid = prod.publisherId;
+        if (pid == null) return;
+        (booksByPublisher[pid] ??= []).push(prod);
+      });
+
+      const merged = content.map((p) => ({
+        ...p,
+        products: booksByPublisher[p.publisherId ?? p.publisher_id] ?? [],
+      }));
+
+      setPublishers(merged);
+      setTotal(merged.length);
+    } catch (err) { console.error(err); setPublishers([]); setTotal(0); }
     finally { setLoading(false); }
   };
 
-  useEffect(() => { fetchPublishers(); }, [page]);
+  useEffect(() => { fetchPublishers(); }, []);
 
-  /* ── Filter client-side ── */
-  const filtered = publishers.filter((p) =>
+  /* ── Filter + phân trang client-side ── */
+  const filteredAll = publishers.filter((p) =>
     (p.publisherName ?? p.publisher_name ?? "").toLowerCase().includes(search.toLowerCase())
   );
+  const filtered = filteredAll.slice((page - 1) * PER, page * PER);
 
   /* ── Helpers ── */
   const openAdd  = () => setModal({ mode: "add",  data: { ...EMPTY } });
@@ -118,7 +134,7 @@ const ManagePublishers = () => {
       <div className="adm-card">
         <div className="adm-card__header">
           <h3 className="adm-card__title">Danh sách nhà xuất bản</h3>
-          <SearchBar value={search} onChange={(v) => { setSearch(v); }} placeholder="Tìm nhà xuất bản..." />
+          <SearchBar value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Tìm nhà xuất bản..." />
         </div>
 
         <div className="adm-table-wrap">
@@ -168,7 +184,10 @@ const ManagePublishers = () => {
                     </td>
                     <td>
                       {books.length > 0 ? (
-                        <div style={{ display:"flex", flexWrap:"wrap", gap:4 }}>
+                        <div style={{ display:"flex", flexWrap:"wrap", alignItems:"center", gap:4 }}>
+                          <span className="adm-badge adm-badge--amber" style={{ fontSize:10, fontWeight:700 }}>
+                            {books.length} sách
+                          </span>
                           {books.slice(0, 3).map((b, i) => (
                             <span key={i} className="adm-badge adm-badge--gray" style={{ fontSize:10 }}>
                               {b.productName ?? b.name ?? `Sách ${i+1}`}
@@ -194,7 +213,7 @@ const ManagePublishers = () => {
             </tbody>
           </table>
         </div>
-        <Pagination page={page} total={total} perPage={PER} onChange={setPage} />
+        <Pagination page={page} total={filteredAll.length} perPage={PER} onChange={setPage} />
       </div>
 
       {/* Modal */}

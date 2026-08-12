@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Modal, ConfirmDelete, SearchBar, Pagination, fmt } from "./adminUtils";
 import {
   getProductsPage,
+  getProductsByGenre,
   searchProducts,
   createProduct,
   updateProduct,
@@ -158,7 +159,9 @@ const ManageBooks = () => {
 
     const data = search
       ? await searchProducts(search, null, page - 1, PER)
-      : await getProductsPage(page - 1, PER);
+      : genreFilter !== "all"
+        ? await getProductsByGenre(genreFilter, page - 1, PER)
+        : await getProductsPage(page - 1, PER);
 
     const content =
       data.content ??
@@ -173,8 +176,9 @@ const ManageBooks = () => {
     setBooks(content);
     setTotal(totalEl);
 
-  } catch (_) {
+  } catch (err) {
 
+    console.error(err);
     setBooks([]);
 
   } finally {
@@ -184,7 +188,7 @@ const ManageBooks = () => {
   }
 };
 
-  useEffect(() => { fetchBooks(); }, [page, search]);
+  useEffect(() => { fetchBooks(); }, [page, search, genreFilter]);
 
   /* ── Helpers ── */
   const getGenreId   = (b) => b.genreId ?? b.genre?.genreId ?? "";
@@ -311,9 +315,11 @@ const getStock = (b) => b.stock ?? 0;
     } catch (_) { alert("Xóa thất bại."); }
   };
 
-  const filtered = genreFilter === "all"
-    ? books
-    : books.filter(b => String(getGenreId(b)) === genreFilter);
+  // genreFilter đã được lọc ở server (getProductsByGenre); khi có tìm kiếm
+  // song song với lọc thể loại, lọc thêm ở client vì API search không nhận genreId.
+  const filtered = (search && genreFilter !== "all")
+    ? books.filter(b => String(getGenreId(b)) === genreFilter)
+    : books;
 
   /* ── Render ── */
   return (
